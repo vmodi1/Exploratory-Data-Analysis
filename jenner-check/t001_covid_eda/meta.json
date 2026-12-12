@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_covid_eda",
+  "source_file": "main.sas",
+  "source_blob_sha": "b3e3decfd1d494dd45e1639a530572366fb91e76",
+  "source_commit": "33379753d63c2b83dce74471ac5b1767e000d78f",
+  "notes": "Full main.sas EDA script. PROC IMPORT reads a 20-row inline CSV (written to a temp fileref) instead of the local path; libname pg1 points to the working dir; export path made relative. All PROC steps unchanged."
+}

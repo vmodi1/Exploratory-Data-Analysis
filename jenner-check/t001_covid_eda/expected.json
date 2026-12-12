@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-12T15:31:46.855804Z",
+  "_captured_run_id": "r_18a97fb62f5a46ef9267aa562c05793b",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "20 rows created in PG1.COVID_USA_CASES from csvin.",
+    "NOTE: PROCEDURE GPLOT used (Total process time):",
+    "NOTE: PROCEDURE EXPORT used (Total process time):",
+    "successfully created."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

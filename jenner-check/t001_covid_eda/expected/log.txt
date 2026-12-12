@@ -1,0 +1,352 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3          libname pg1 '.';
+NOTE: Library PG1 assigned path=..
+4
+5          filename csvin temp;
+NOTE: Fileref CSVIN assigned to temp file.
+6          data _null_;
+7            file csvin;
+8            put 'fips,state,county,date,cases,deaths';
+9            put '1001,Alabama,Autauga,2020-03-24,1,0';
+10           put '1003,Alabama,Baldwin,2020-03-25,3,0';
+11           put '1003,Alabama,Baldwin,2020-06-10,120,2';
+12           put '1073,Alabama,Jefferson,2020-12-15,5400,95';
+13           put '4013,Arizona,Maricopa,2020-01-26,1,0';
+14           put '4013,Arizona,Maricopa,2020-06-20,9800,210';
+15           put '4013,Arizona,Maricopa,2020-12-15,30210,610';
+16           put '6037,California,Los Angeles,2020-01-26,1,0';
+17           put '6037,California,Los Angeles,2020-06-12,3500,102';
+18           put '6037,California,Los Angeles,2020-12-10,45000,1800';
+19           put '6075,California,San Francisco,2020-12-10,3200,64';
+20           put '36061,New York,New York City,2020-03-20,900,10';
+21           put '36061,New York,New York City,2020-06-15,22000,1500';
+22           put '36061,New York,New York City,2020-12-14,48000,2900';
+23           put '48201,Texas,Harris,2020-03-18,12,0';
+24           put '48201,Texas,Harris,2020-06-30,8700,150';
+25           put '48201,Texas,Harris,2020-12-12,25100,830';
+26           put '12086,Florida,Miami-Dade,2020-03-12,14,0';
+27           put '12086,Florida,Miami-Dade,2020-07-01,15000,300';
+28           put '12086,Florida,Miami-Dade,2020-12-13,26900,1500';
+29         run;
+NOTE: Writing to fileref csvin (/tmp/work/r_18a97fb62f5a46ef9267aa562c05793b/work/fc31b8b4-5018-4466-aae2-d8ed445fec7f/jenner_temp_CSVIN_7c0ee4e8d4114fe19775b54922280bb4.tmp)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+30
+31         *SAS 6020 Final Project Dec 6;
+32
+33         *Import data;
+34         proc import datafile = csvin
+35          out = pg1.covid_usa_cases
+36          dbms = CSV;
+37         run;
+20 rows created in PG1.COVID_USA_CASES from csvin.
+NOTE: PG1.COVID_USA_CASES data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+38         *;
+39
+40         *Data exploration;
+41         PROC CONTENTS DATA=pg1.covid_usa_cases order=varnum;
+42         RUN;
+NOTE: PROCEDURE CONTENTS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+43
+44
+45         *sorted data;
+46         proc sort data=pg1.covid_usa_cases;
+47         	 by state date;
+48         run;
+NOTE: There were 20 observations read from the data set PG1.COVID_USA_CASES.
+NOTE: The data set PG1.COVID_USA_CASES has 20 observations and 6 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+49
+50
+51         *view raw data;
+52         PROC PRINT DATA=pg1.covid_usa_cases noobs;
+53         	by state;
+54         RUN;
+
+NOTE: There were 20 observations read from the data set PG1.COVID_USA_CASES.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+55
+56
+57         *data preparation;
+58         data pg1.clean_data_covid_usa_cases;
+59         	set pg1.covid_usa_cases;
+60         	drop fips;
+61         	month=MONTH(date);
+62         	day=DAY(date);
+63          	format cases comma9.;
+64             format deaths comma9.;
+65         run;
+
+NOTE: There were 20 observations read from the data set PG1.COVID_USA_CASES.
+NOTE: The data set PG1.CLEAN_DATA_COVID_USA_CASES has 20 observations and 7 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+66
+67
+68         proc print data=pg1.clean_data_covid_usa_cases;
+69         run;
+
+NOTE: There were 20 observations read from the data set PG1.CLEAN_DATA_COVID_USA_CASES.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+70         *Means;
+71         proc means data=pg1.clean_data_covid_usa_cases maxdec=2;
+72         run;
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+73
+74         ods graphics on;
+NOTE: ODS Graphics is ON (format=SVG).
+75         *FREQ Table;
+76         PROC FREQ DATA=pg1.clean_data_covid_usa_cases order=freq NLEVELS;
+77             TABLE county/MISSING;
+78         RUN;
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+79
+80         *FREQ Table;
+81         PROC FREQ DATA=pg1.clean_data_covid_usa_cases order=data;
+82             TABLE state/nocum plots=freqplot(ORIENT=horizontal scale=percent);
+83         RUN;
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+84
+85         PROC FREQ DATA=pg1.clean_data_covid_usa_cases order=data;
+86             TABLE deaths/nocum plots=freqplot(ORIENT=horizontal scale=percent);
+87         RUN;
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+88
+89         PROC FREQ DATA=pg1.clean_data_covid_usa_cases order=data;
+90             TABLE cases/nocum plots=freqplot(ORIENT=horizontal scale=percent);
+91         RUN;
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+92
+93         proc sort data=pg1.clean_data_covid_usa_cases;
+94         	by cases;
+95         run;
+NOTE: There were 20 observations read from the data set PG1.CLEAN_DATA_COVID_USA_CASES.
+NOTE: The data set PG1.CLEAN_DATA_COVID_USA_CASES has 20 observations and 7 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+96
+97         proc sort data=pg1.clean_data_covid_usa_cases;
+98         	by deaths;
+99         run;
+NOTE: There were 20 observations read from the data set PG1.CLEAN_DATA_COVID_USA_CASES.
+NOTE: The data set PG1.CLEAN_DATA_COVID_USA_CASES has 20 observations and 7 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+100
+101        proc sort data=pg1.clean_data_covid_usa_cases;
+102        	by descending cases;
+103        run;
+NOTE: There were 20 observations read from the data set PG1.CLEAN_DATA_COVID_USA_CASES.
+NOTE: The data set PG1.CLEAN_DATA_COVID_USA_CASES has 20 observations and 7 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+104
+105        proc sort data=pg1.clean_data_covid_usa_cases;
+106        	by descending deaths;
+107        run;
+NOTE: There were 20 observations read from the data set PG1.CLEAN_DATA_COVID_USA_CASES.
+NOTE: The data set PG1.CLEAN_DATA_COVID_USA_CASES has 20 observations and 7 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+108
+109        *bar chart for cases;
+110        proc sgplot data=pg1.clean_data_covid_usa_cases;
+111        	vbar month/group=cases;
+112        	title 'Cases count each month';
+113        run;
+NOTE: Listing image output written to ./ods_output/sgplot.svg.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.20 seconds
+      cpu time            0.18 seconds
+      
+
+114
+115        *scatterplot;
+116        proc gplot data=pg1.clean_data_covid_usa_cases;
+117        	title Scatter Plot of Month and Cases;
+118        	plot month* cases;
+119        	run;
+120        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+121
+122        proc gplot data=pg1.clean_data_covid_usa_cases;
+123        	title Scatter Plot of Month and deaths;
+124        	plot month* deaths;
+125        	run;
+126        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+127
+128        proc gplot data=pg1.clean_data_covid_usa_cases;
+129        	title Scatter Plot of Cases and deaths;
+130        	plot deaths* cases;
+131        	run;
+132        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+133
+134        proc gplot data=pg1.clean_data_covid_usa_cases;
+135        	title Scatter Plot of states and cases;
+136        	plot cases* state;
+137        	run;
+138        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+139
+140        proc gplot data=pg1.clean_data_covid_usa_cases;
+141        	title Scatter Plot of states and deaths;
+142        	plot deaths* state;
+143        	run;
+144        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+145
+146        proc gplot data=pg1.clean_data_covid_usa_cases;
+147        	title Scatter Plot of first month cases;
+148        	plot cases* state;
+149        	where month= 1;
+150        run;
+151        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+152
+153        proc gplot data=pg1.clean_data_covid_usa_cases;
+154        	title Scatter Plot of Last month cases;
+155        	plot cases* state;
+156        	where month= 12;
+157        run;
+158        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+159
+160        proc gplot data=pg1.clean_data_covid_usa_cases;
+161        	title Scatter Plot of First month deaths;
+162        	plot deaths* state;
+163        	where month= 1;
+164        run;
+165        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+166
+167        proc gplot data=pg1.clean_data_covid_usa_cases;
+168        	title Scatter Plot of Last month deaths;
+169        	plot deaths* state;
+170        	where month= 12;
+171        run;
+172        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+173
+174        proc gplot data=pg1.clean_data_covid_usa_cases;
+175        	title Scatter Plot of county and cases;
+176        	plot cases* county;
+177        run;
+178        quit;
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+179
+180        *export data;
+181        proc export data=pg1.clean_data_covid_usa_cases
+182        	outfile="covid_data_export.csv"
+183        	dbms=tab replace;
+184        run;
+20 records created in covid_data_export.csv from PG1.CLEAN_DATA_COVID_USA_CASES.
+NOTE: "covid_data_export.csv" file was successfully created.
+NOTE: PROCEDURE EXPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
